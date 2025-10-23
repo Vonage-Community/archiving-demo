@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import { Video, ArchiveOutputMode } from '@vonage/video';
+import { Video, ArchiveOutputMode, ExperienceComposerResolution } from '@vonage/video';
 import { Auth } from '@vonage/auth';
 
 const app = express();
@@ -231,4 +231,68 @@ app.post('/api/archives/:archiveId/stop', async (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
+});
+
+
+// Start Experience Composer
+app.post('/api/composer/start', async (req, res) => {
+  try {
+    const { sessionId, url, name = 'Experience Composer Render' } = req.body;
+    
+    if (!sessionId) {
+      return res.status(400).json({
+        error: 'sessionId is required',
+        success: false
+      }); 
+    }
+
+    if (!url) {
+      return res.status(400).json({
+        error: 'url is required - must be a web application that renders Vonage Video session',
+        success: false
+      });
+    }
+
+    const token = await video.generateClientToken(sessionId, {
+      role: 'moderator'
+    });
+    
+    const render = await video.startExperienceComposerRender(sessionId, token, {
+      url,
+      maxDuration: 1800, // 30 minutes max
+      resolution: ExperienceComposerResolution.HD_LANDSCAPE
+    });
+
+    res.json({
+      render,
+      success: true
+    });
+
+  } catch (error) {
+    console.error('Error starting Experience Composer:', error);
+    res.status(500).json({ 
+      error: 'Failed to start Experience Composer',
+      success: false
+    });
+  }
+});
+
+// Stop Experience Composer
+app.post('/api/composer/:renderId/stop', async (req, res) => {
+  try {
+    const { renderId } = req.params;
+    
+    const render = await video.stopExperienceComposerRender(renderId);
+    
+    res.json({
+      render,
+      success: true
+    });
+  } catch (error) {
+    console.error('Error stopping Experience Composer:', error);
+    res.status(500).json({ 
+      error: 'Failed to stop Experience Composer',
+      success: false
+    });
+  }
 });

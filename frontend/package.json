@@ -15,6 +15,7 @@
     "@mui/icons-material": "^7.3.4",
     "@mui/material": "^7.3.4",
     "@vonage/client-sdk-video": "^2.31.0",
+    "@vonage/vcr-sdk": "^2.0.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1"
   },
