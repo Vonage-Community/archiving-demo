@@ -1,4 +1,4 @@
-import { type ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import {
   Box,
   Typography,
@@ -8,8 +8,9 @@ import {
   Card,
   CardContent
 } from '@mui/material';
-import { Stop, Download } from '@mui/icons-material';
+import { Stop, Download, PlayArrow, Archive as ArchiveIcon } from '@mui/icons-material';
 import type { Archive } from '../types';
+import ArchivePlayModal from './ArchivePlayModal';
 
 interface ArchiveItemProps {
   archive: Archive;
@@ -17,11 +18,23 @@ interface ArchiveItemProps {
 }
 
 const ArchiveItem = ({ archive, onStopArchive }: ArchiveItemProps): ReactElement => {
+  const [isPlayModalOpen, setIsPlayModalOpen] = useState(false);
+
+  const isZipFile = archive.url?.toLowerCase().endsWith('.zip') || 
+                   archive.url?.toLowerCase().includes('.zip');
+
   const handleDownload = () => {
     if (archive.url) {
-      // Open the download URL in a new tab
       window.open(archive.url, '_blank');
     }
+  };
+
+  const handlePlay = () => {
+    setIsPlayModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsPlayModalOpen(false);
   };
   return (
     <Card variant="outlined" sx={{ bgcolor: 'grey.50' }}>
@@ -60,19 +73,38 @@ const ArchiveItem = ({ archive, onStopArchive }: ArchiveItemProps): ReactElement
               </Button>
             )}
             {(archive.status === 'available' || archive.status === 'uploaded') && archive.url && (
-              <Button 
-                onClick={handleDownload}
-                variant="contained"
-                color="primary"
-                size="small"
-                startIcon={<Download />}
-              >
-                Download
-              </Button>
+              <>
+                <Button 
+                  onClick={handlePlay}
+                  variant="contained"
+                  color={isZipFile ? "warning" : "success"}
+                  size="small"
+                  sx={{ minWidth: 'auto', px: 0.75 }}
+                  title={isZipFile ? "View Archive Details" : "Play Video"}
+                >
+                  {isZipFile ? <ArchiveIcon /> : <PlayArrow />}
+                </Button>
+                <Button 
+                  onClick={handleDownload}
+                  variant="contained"
+                  color="primary"
+                  size="small"
+                  sx={{ minWidth: 'auto', px: 0.75 }}
+                  title="Download"
+                >
+                  <Download />
+                </Button>
+              </>
             )}
           </Stack>
         </Box>
       </CardContent>
+
+      <ArchivePlayModal 
+        open={isPlayModalOpen}
+        onClose={handleCloseModal}
+        archive={archive}
+      />
     </Card>
   );
 };

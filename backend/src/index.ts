@@ -3,12 +3,10 @@ import express from 'express';
 import cors from 'cors';
 import { Video, ArchiveOutputMode, ExperienceComposerResolution } from '@vonage/video';
 import { Auth } from '@vonage/auth';
+import { getRandomFact } from './randomFacts';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
-
-// Initialize Vonage Video client
-// You'll need to set these environment variables
 
 const credentials = new Auth({
   applicationId: process.env.VONAGE_APP_ID || 'your_api_key',
@@ -17,11 +15,11 @@ const credentials = new Auth({
 
 const video = new Video(credentials);
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 
-// Routes
+const renderArchiveMap = new Map<string, string>();
+
 app.get('/api', (req, res) => {
   res.json({ message: 'Hello from the backend!' });
 });
@@ -30,9 +28,6 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', timestamp: new Date().toISOString() });
 });
 
-// Vonage Video API Routes
-
-// Create a new session
 app.post('/api/sessions', async (req, res) => {
   try {
     const session = await video.createSession();
@@ -49,7 +44,6 @@ app.post('/api/sessions', async (req, res) => {
   }
 });
 
-// Generate token for a session
 app.post('/api/sessions/:sessionId/tokens', async (req, res) => {
   try {
     const { sessionId } = req.params;
@@ -73,7 +67,6 @@ app.post('/api/sessions/:sessionId/tokens', async (req, res) => {
   }
 });
 
-// List archives
 app.get('/api/archives', async (req, res) => {
   try {
     const { offset = 0, count = 50, sessionId } = req.query;
@@ -102,7 +95,6 @@ app.get('/api/archives', async (req, res) => {
   }
 });
 
-// Start archive - Audio only
 app.post('/api/archives/start/audio-only', async (req, res) => {
   try {
     const { sessionId, name = 'Audio Only Archive' } = req.body;
@@ -135,7 +127,6 @@ app.post('/api/archives/start/audio-only', async (req, res) => {
   }
 });
 
-// Start archive - Composed
 app.post('/api/archives/start/composed', async (req, res) => {
   try {
     const { sessionId, name = 'Composed Archive', layout, resolution = '1280x720' } = req.body;
@@ -175,7 +166,6 @@ app.post('/api/archives/start/composed', async (req, res) => {
   }
 });
 
-// Start archive - Individual
 app.post('/api/archives/start/individual', async (req, res) => {
   try {
     const { sessionId, name = 'Individual Archive' } = req.body;
@@ -208,7 +198,6 @@ app.post('/api/archives/start/individual', async (req, res) => {
   }
 });
 
-// Stop archive
 app.post('/api/archives/:archiveId/stop', async (req, res) => {
   try {
     const { archiveId } = req.params;
@@ -234,10 +223,9 @@ app.listen(PORT, () => {
 });
 
 
-// Start Experience Composer
 app.post('/api/composer/start', async (req, res) => {
   try {
-    const { sessionId, url, name = 'Experience Composer Render' } = req.body;
+    const { sessionId, url } = req.body;
     
     if (!sessionId) {
       return res.status(400).json({
@@ -258,40 +246,73 @@ app.post('/api/composer/start', async (req, res) => {
     });
     
     const render = await video.startExperienceComposerRender(sessionId, token, {
-      url,
+      url, 
       maxDuration: 1800, // 30 minutes max
       resolution: ExperienceComposerResolution.HD_LANDSCAPE
     });
 
+    const randomFact = getRandomFact();
+
+    const archive = await video.startArchive(sessionId, {
+      name: `${randomFact} - Experience Composer Archive`,
+      hasAudio: true,
+      hasVideo: true,
+      outputMode: ArchiveOutputMode.COMPOSED
+    });
+
+
+    renderArchiveMap.set(render.id, archive.id);
+
     res.json({
       render,
+      archive,
+      archiveId: archive.id,
       success: true
     });
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error starting Experience Composer:', error);
     res.status(500).json({ 
-      error: 'Failed to start Experience Composer',
+      error: `Failed to start Experience Composer: ${error.message || error}`,
       success: false
     });
   }
 });
 
-// Stop Experience Composer
 app.post('/api/composer/:renderId/stop', async (req, res) => {
   try {
     const { renderId } = req.params;
     
-    const render = await video.stopExperienceComposerRender(renderId);
+    const archiveId = renderArchiveMap.get(renderId);
     
+    const render = await video.stopExperienceComposerRender(renderId);
+
+    let archive = null;
+    if (archiveId) {
+      try {
+        archive = await video.stopArchive(archiveId);
+        renderArchiveMap.delete(renderId);
+      } catch (archiveError) {
+        console.error('Error stopping associated archive:', archiveError);
+      }
+    }
+
     res.json({
       render,
+      archive,
       success: true
     });
-  } catch (error) {
-    console.error('Error stopping Experience Composer:', error);
+  } catch (error: any) {
+    if (error.response?.status === 404) {
+      renderArchiveMap.delete(req.params.renderId);
+      return res.status(404).json({ 
+        error: 'Experience Composer render not found. It may have already been stopped or expired.',
+        success: false
+      });
+    }
+    
     res.status(500).json({ 
-      error: 'Failed to stop Experience Composer',
+      error: `Failed to stop Experience Composer: ${error.message || error}`,
       success: false
     });
   }

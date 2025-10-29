@@ -1,4 +1,4 @@
-import { type ReactElement} from 'react';
+import { type ReactElement, useState, type ChangeEvent } from 'react';
 import {
   Box,
   Typography,
@@ -6,7 +6,8 @@ import {
   Stack,
   Accordion,
   AccordionSummary,
-  AccordionDetails
+  AccordionDetails,
+  Pagination
 } from '@mui/material';
 import { ExpandMore, Refresh } from '@mui/icons-material';
 import ArchiveItem from './ArchiveItem';
@@ -19,6 +20,25 @@ interface ArchiveListProps {
 }
 
 const ArchiveList = ({ archives, onStopArchive, onRefreshArchives }: ArchiveListProps): ReactElement => {
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 5;
+  const totalPages = Math.ceil(archives.length / itemsPerPage);
+  
+  const validCurrentPage = currentPage > totalPages && totalPages > 0 ? totalPages : currentPage;
+
+  const startIndex = (validCurrentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentArchives = archives.slice(startIndex, endIndex);
+
+  const handlePageChange = (_event: ChangeEvent<unknown>, page: number) => {
+    setCurrentPage(page);
+  };
+
+  const handleRefresh = () => {
+    setCurrentPage(1);
+    onRefreshArchives();
+  };
+
   return (
     <Box sx={{ mt: 4 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
@@ -26,7 +46,7 @@ const ArchiveList = ({ archives, onStopArchive, onRefreshArchives }: ArchiveList
           Recent Archives ({archives.length})
         </Typography>
         <Button
-          onClick={onRefreshArchives}
+          onClick={handleRefresh}
           variant="outlined"
           size="small"
           startIcon={<Refresh />}
@@ -41,7 +61,10 @@ const ArchiveList = ({ archives, onStopArchive, onRefreshArchives }: ArchiveList
           id="archive-list-header"
         >
           <Typography variant="body1">
-            {archives.length === 0 ? 'No archives yet' : `View ${archives.length} archive${archives.length !== 1 ? 's' : ''}`}
+            {archives.length === 0 
+              ? 'No archives yet' 
+              : `View ${archives.length} archive${archives.length !== 1 ? 's' : ''}`
+            }
           </Typography>
         </AccordionSummary>
       <AccordionDetails>
@@ -52,15 +75,29 @@ const ArchiveList = ({ archives, onStopArchive, onRefreshArchives }: ArchiveList
             </Typography>
           </Box>
         ) : (
-          <Stack spacing={2}>
-            {archives.slice(0, 5).map((archive) => (
-              <ArchiveItem 
-                key={archive.id}
-                archive={archive}
-                onStopArchive={onStopArchive}
-              />
-            ))}
-          </Stack>
+          <Box>
+            <Stack spacing={2}>
+              {currentArchives.map((archive) => (
+                <ArchiveItem 
+                  key={archive.id}
+                  archive={archive}
+                  onStopArchive={onStopArchive}
+                />
+              ))}
+            </Stack>
+            {totalPages > 1 && (
+              <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
+                <Pagination
+                  count={totalPages}
+                  page={validCurrentPage}
+                  onChange={handlePageChange}
+                  color="primary"
+                  showFirstButton
+                  showLastButton
+                />
+              </Box>
+            )}
+          </Box>
         )}
       </AccordionDetails>
     </Accordion>

@@ -7,6 +7,8 @@ export const useVonageApi = () => {
   const [currentSession, setCurrentSession] = useState<string>('');
   const [currentToken, setCurrentToken] = useState<string>('');
   const [currentArchiveId, setCurrentArchiveId] = useState<string | null>(null);
+  const [currentRenderId, setCurrentRenderId] = useState<string | null>(null);
+  const [composerArchiveId, setComposerArchiveId] = useState<string | null>(null);
   const [archives, setArchives] = useState<Archive[]>([]);
   const [loading, setLoading] = useState<LoadingState>('');
   const [results, setResults] = useState<string>('');
@@ -124,6 +126,68 @@ export const useVonageApi = () => {
     setLoading('');
   };
 
+  const startExperienceComposer = async (sessionId?: string, url?: string) => {
+    const activeSessionId = sessionId || currentSession;
+    if (!activeSessionId) {
+      console.error('No session ID available to start Experience Composer');
+      return;
+    }
+    
+    if (!url) {
+      console.error('No URL provided for Experience Composer');
+      return;
+    }
+    
+    setLoading('composer');
+    try {
+      const result = await apiCall('/composer/start', 'POST', {
+        sessionId: activeSessionId,
+        url: url
+      }) as ApiResponse & { render?: { id?: string }, archiveId?: string };
+
+      if (result.success && result.render?.id) {
+        setCurrentRenderId(result.render.id);
+        setComposerArchiveId(result.archiveId || null);
+        listArchives(); // Refresh archive list to show the new archive
+        return result;
+      } else {
+        console.error('START EXPERIENCE COMPOSER ERROR', result);
+        throw new Error(result.error || 'Failed to start Experience Composer');
+      }
+    } catch (error) {
+      console.error('START EXPERIENCE COMPOSER ERROR', { error: error instanceof Error ? error.message : String(error) });
+      throw error;
+    } finally {
+      setLoading('');
+    }
+  };
+
+  const stopExperienceComposer = async (renderId?: string) => {
+    const id = renderId || currentRenderId;
+    if (!id) {
+      console.error('No render ID available to stop Experience Composer');
+      return;
+    }
+    setLoading('composer-stop');
+    try {
+      const result = await apiCall(`/composer/${id}/stop`, 'POST') as ApiResponse;
+      if (result.success) {
+        setCurrentRenderId(null);
+        setComposerArchiveId(null);
+        listArchives(); // Refresh archive list to show the stopped archive
+        return result;
+      } else {
+        console.error('STOP EXPERIENCE COMPOSER ERROR', result);
+        throw new Error(result.error || 'Failed to stop Experience Composer');
+      }
+    } catch (error) {
+      console.error('STOP EXPERIENCE COMPOSER ERROR', { error: error instanceof Error ? error.message : String(error) });
+      throw error;
+    } finally {
+      setLoading('');
+    }
+  };
+
   const clearResults = () => {
     setResults('');
   };
@@ -152,6 +216,8 @@ export const useVonageApi = () => {
     currentSession,
     currentToken,
     currentArchiveId,
+    currentRenderId,
+    composerArchiveId,
     archives,
     loading,
     results,
@@ -162,6 +228,8 @@ export const useVonageApi = () => {
     listArchives,
     startArchive,
     stopArchive,
+    startExperienceComposer,
+    stopExperienceComposer,
     clearResults,
     // Video session
     videoSession,
