@@ -25,6 +25,10 @@ const theme = createTheme({
     },
   },
   typography: {
+    fontFamily: 'Montserrat, sans-serif',
+    fontWeightRegular: 500,
+    fontWeightMedium: 500,
+    fontWeightBold: 600,
     h4: {
       fontWeight: 600,
     },

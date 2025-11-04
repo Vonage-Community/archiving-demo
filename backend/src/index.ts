@@ -1,16 +1,24 @@
-import 'dotenv/config';
+import { config } from 'dotenv';
 import express from 'express';
 import cors from 'cors';
+import path from 'path';
 import { Video, ArchiveOutputMode, ExperienceComposerResolution } from '@vonage/video';
 import { Auth } from '@vonage/auth';
 import { getRandomFact } from './randomFacts';
 
+config({ path: path.join(__dirname, '../.env') });
+
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = parseInt(process.env.VCR_PORT || process.env.PORT || '3345', 10);
+
+const privateKey = process.env.VONAGE_PRIVATE_KEY 
+  ? process.env.VONAGE_PRIVATE_KEY.replace(/\\n/g, '\n')
+  : 'your_api_secret';
+
 
 const credentials = new Auth({
   applicationId: process.env.VONAGE_APP_ID || 'your_api_key',
-  privateKey: process.env.VONAGE_PRIVATE_KEY || 'your_api_secret'
+  privateKey
 });
 
 const video = new Video(credentials);
@@ -18,17 +26,25 @@ const video = new Video(credentials);
 app.use(cors());
 app.use(express.json());
 
+// Serve static files from the frontend build directory
+const frontendPath = path.join(__dirname, '../../frontend/dist');
+app.use(express.static(frontendPath));
+
 const renderArchiveMap = new Map<string, string>();
 
-app.get('/api', (req, res) => {
+app.get('/_/health', (req, res) => {
+  res.sendStatus(200);
+});
+
+app.get('/', (req, res) => {
   res.json({ message: 'Hello from the backend!' });
 });
 
-app.get('/api/health', (req, res) => {
+app.get('/health', (req, res) => {
   res.json({ status: 'OK', timestamp: new Date().toISOString() });
 });
 
-app.post('/api/sessions', async (req, res) => {
+app.post('/sessions', async (req, res) => {
   try {
     const session = await video.createSession();
     res.json({ 
@@ -44,7 +60,7 @@ app.post('/api/sessions', async (req, res) => {
   }
 });
 
-app.post('/api/sessions/:sessionId/tokens', async (req, res) => {
+app.post('/sessions/:sessionId/tokens', async (req, res) => {
   try {
     const { sessionId } = req.params;
     const { role = 'publisher', data = '', expireTime } = req.body;
@@ -67,7 +83,7 @@ app.post('/api/sessions/:sessionId/tokens', async (req, res) => {
   }
 });
 
-app.get('/api/archives', async (req, res) => {
+app.get('/archives', async (req, res) => {
   try {
     const { offset = 0, count = 50, sessionId } = req.query;
     
@@ -95,7 +111,7 @@ app.get('/api/archives', async (req, res) => {
   }
 });
 
-app.post('/api/archives/start/audio-only', async (req, res) => {
+app.post('/archives/start/audio-only', async (req, res) => {
   try {
     const { sessionId, name = 'Audio Only Archive' } = req.body;
     
@@ -127,7 +143,7 @@ app.post('/api/archives/start/audio-only', async (req, res) => {
   }
 });
 
-app.post('/api/archives/start/composed', async (req, res) => {
+app.post('/archives/start/composed', async (req, res) => {
   try {
     const { sessionId, name = 'Composed Archive', layout, resolution = '1280x720' } = req.body;
     
@@ -166,7 +182,7 @@ app.post('/api/archives/start/composed', async (req, res) => {
   }
 });
 
-app.post('/api/archives/start/individual', async (req, res) => {
+app.post('/archives/start/individual', async (req, res) => {
   try {
     const { sessionId, name = 'Individual Archive' } = req.body;
     
@@ -198,7 +214,7 @@ app.post('/api/archives/start/individual', async (req, res) => {
   }
 });
 
-app.post('/api/archives/:archiveId/stop', async (req, res) => {
+app.post('/archives/:archiveId/stop', async (req, res) => {
   try {
     const { archiveId } = req.params;
     
@@ -218,12 +234,19 @@ app.post('/api/archives/:archiveId/stop', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
+// Catch-all route to serve frontend for client-side routing
+// Using a regex pattern for Express 5 compatibility
+app.get(/.*/, (req, res) => {
+  res.sendFile(path.join(frontendPath, 'index.html'));
+});
+
+// Listen on 0.0.0.0 for containerized environments like VCR
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server is running on port ${PORT}`);
 });
 
 
-app.post('/api/composer/start', async (req, res) => {
+app.post('/composer/start', async (req, res) => {
   try {
     const { sessionId, url } = req.body;
     
@@ -279,7 +302,7 @@ app.post('/api/composer/start', async (req, res) => {
   }
 });
 
-app.post('/api/composer/:renderId/stop', async (req, res) => {
+app.post('/composer/:renderId/stop', async (req, res) => {
   try {
     const { renderId } = req.params;
     

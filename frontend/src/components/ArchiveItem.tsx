@@ -6,9 +6,10 @@ import {
   Chip,
   Stack,
   Card,
-  CardContent
+  CardContent,
+  Link
 } from '@mui/material';
-import { Stop, Download, PlayArrow, Archive as ArchiveIcon } from '@mui/icons-material';
+import { Stop, Download, PlayArrow, Archive as ArchiveIcon, OpenInNew } from '@mui/icons-material';
 import type { Archive } from '../types';
 import ArchivePlayModal from './ArchivePlayModal';
 
@@ -20,8 +21,8 @@ interface ArchiveItemProps {
 const ArchiveItem = ({ archive, onStopArchive }: ArchiveItemProps): ReactElement => {
   const [isPlayModalOpen, setIsPlayModalOpen] = useState(false);
 
-  const isZipFile = archive.url?.toLowerCase().endsWith('.zip') || 
-                   archive.url?.toLowerCase().includes('.zip');
+  const isZipFile = archive.url?.toLowerCase().endsWith('.zip') ||
+    archive.url?.toLowerCase().includes('.zip');
 
   const handleDownload = () => {
     if (archive.url) {
@@ -45,24 +46,39 @@ const ArchiveItem = ({ archive, onStopArchive }: ArchiveItemProps): ReactElement
               {archive.name}
             </Typography>
             <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
-              <Chip 
-                label={archive.status} 
-                size="small" 
+              <Chip
+                label={archive.status}
+                size="small"
                 color={archive.status === 'started' ? 'success' : 'default'}
               />
-              <Chip 
-                label={archive.outputMode} 
-                size="small" 
+              <Chip
+                label={archive.outputMode}
+                size="small"
                 variant="outlined"
               />
             </Stack>
-            <Typography variant="body2" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
-              ID: {archive.id}
+            <Typography variant="body2" color="text.secondary">
+              ID:{' '}
+              <Link
+                href={`https://tools.vonage.com/video/archive-inspector/archive/${archive.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                sx={{
+                  fontSize: 'inherit',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.25,
+                  verticalAlign: 'middle'
+                }}
+              >
+                {archive.id}
+                <OpenInNew sx={{ fontSize: 14 }} />
+              </Link>
             </Typography>
           </Box>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
             {archive.status === 'started' && (
-              <Button 
+              <Button
                 onClick={() => onStopArchive(archive.id)}
                 variant="contained"
                 color="error"
@@ -74,7 +90,7 @@ const ArchiveItem = ({ archive, onStopArchive }: ArchiveItemProps): ReactElement
             )}
             {(archive.status === 'available' || archive.status === 'uploaded') && archive.url && (
               <>
-                <Button 
+                <Button
                   onClick={handlePlay}
                   variant="contained"
                   color={isZipFile ? "warning" : "success"}
@@ -84,7 +100,7 @@ const ArchiveItem = ({ archive, onStopArchive }: ArchiveItemProps): ReactElement
                 >
                   {isZipFile ? <ArchiveIcon /> : <PlayArrow />}
                 </Button>
-                <Button 
+                <Button
                   onClick={handleDownload}
                   variant="contained"
                   color="primary"
@@ -100,7 +116,7 @@ const ArchiveItem = ({ archive, onStopArchive }: ArchiveItemProps): ReactElement
         </Box>
       </CardContent>
 
-      <ArchivePlayModal 
+      <ArchivePlayModal
         open={isPlayModalOpen}
         onClose={handleCloseModal}
         archive={archive}

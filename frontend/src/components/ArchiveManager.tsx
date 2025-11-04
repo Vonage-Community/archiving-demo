@@ -81,16 +81,16 @@ const ArchiveManager = () => {
         // Give it a moment for the publisher to be set up
         await new Promise(resolve => setTimeout(resolve, 500));
       }
-      
+
       if (!publisherRef.current) {
         throw new Error('Video publisher is not ready');
       }
-      
+
       await publisherRef.current();
-      
+
       // Wait a moment for the publishing state to update
       await new Promise(resolve => setTimeout(resolve, 2000));
-      
+
       if (!isPublishingRef.current) {
         throw new Error('Failed to start video publishing. Please check your camera permissions');
       }
@@ -137,12 +137,12 @@ const ArchiveManager = () => {
       } else if (currentRenderId) {
         await stopExperienceComposer();
       }
-      
+
       // Step 2: Clean up the video publisher (disconnect and destroy)
       if (cleanupRef.current) {
         cleanupRef.current();
       }
-      
+
       // Step 3: Reset local state
       setConnectionState({
         isConnected: false,
@@ -166,26 +166,26 @@ const ArchiveManager = () => {
       </Box>
 
       <Box sx={{ mb: 6 }}>
-        <Typography 
-          variant="h4" 
-          component="h2" 
-          gutterBottom 
+        <Typography
+          variant="h4"
+          component="h2"
+          gutterBottom
           align="center"
-          sx={{ mb: 4, fontWeight: 'bold', color: 'primary.main' }}
+          sx={{ mb: 4, fontWeight: 'bold' }}
         >
           Choose Archive Mode
         </Typography>
-        
-        <Box sx={{ 
-          display: 'flex', 
-          gap: 3, 
-          justifyContent: 'center', 
+
+        <Box sx={{
+          display: 'flex',
+          gap: 3,
+          justifyContent: 'center',
           flexWrap: 'wrap',
           '& > *': { flex: '1 1 250px', maxWidth: 320 }
         }}>
-          <Card 
-            elevation={currentArchiveId || currentRenderId ? 1 : 4} 
-            sx={{ 
+          <Card
+            elevation={currentArchiveId || currentRenderId ? 1 : 4}
+            sx={{
               opacity: currentArchiveId || currentRenderId ? 0.6 : 1,
               transition: 'all 0.3s ease',
               '&:hover': currentArchiveId || currentRenderId ? {} : {
@@ -194,14 +194,14 @@ const ArchiveManager = () => {
               }
             }}
           >
-            <CardContent sx={{ 
-              textAlign: 'center', 
+            <CardContent sx={{
+              textAlign: 'center',
               p: 4,
               display: 'flex',
               flexDirection: 'column',
               height: '100%'
             }}>
-              <AudioFile sx={{ fontSize: 60, color: '#ff6b6b', mb: 2 }} />
+              <AudioFile sx={{ fontSize: 60, color: '#FA7655', mb: 2 }} />
               <Typography variant="h6" component="h3" gutterBottom fontWeight="bold">
                 Audio-Only Archive
               </Typography>
@@ -209,10 +209,10 @@ const ArchiveManager = () => {
                 Record audio streams without video composition
               </Typography>
               {(currentArchiveId || currentRenderId) && (
-                <Chip 
-                  label={currentArchiveId ? "Archive in progress" : "Composer in progress"} 
-                  size="small" 
-                  color="warning" 
+                <Chip
+                  label={currentArchiveId ? "Archive in progress" : "Composer in progress"}
+                  size="small"
+                  color="warning"
                   sx={{ mb: 2 }}
                 />
               )}
@@ -222,9 +222,8 @@ const ArchiveManager = () => {
                 variant="contained"
                 fullWidth
                 size="large"
-                sx={{ 
-                  bgcolor: '#ff6b6b',
-                  '&:hover': { bgcolor: '#ff5252' },
+                sx={{
+                  bgcolor: '#FA7655',
                   py: 1.5,
                   fontSize: '1.1rem'
                 }}
@@ -233,60 +232,10 @@ const ArchiveManager = () => {
               </Button>
             </CardContent>
           </Card>
-          <Card 
-            elevation={currentArchiveId || currentRenderId ? 1 : 4}
-            sx={{ 
-              opacity: currentArchiveId || currentRenderId ? 0.6 : 1,
-              transition: 'all 0.3s ease',
-              '&:hover': currentArchiveId || currentRenderId ? {} : {
-                transform: 'translateY(-4px)',
-                boxShadow: 8
-              }
-            }}
-          >
-            <CardContent sx={{ 
-              textAlign: 'center', 
-              p: 4,
-              display: 'flex',
-              flexDirection: 'column',
-              height: '100%'
-            }}>
-              <Videocam sx={{ fontSize: 60, color: '#45b7d1', mb: 2 }} />
-              <Typography variant="h6" component="h3" gutterBottom fontWeight="bold">
-                Individual Archive
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3, flexGrow: 1 }}>
-                Separate video files for each participant
-              </Typography>
-              {(currentArchiveId || currentRenderId) && (
-                <Chip 
-                  label={currentArchiveId ? "Archive in progress" : "Composer in progress"} 
-                  size="small" 
-                  color="warning" 
-                  sx={{ mb: 2 }}
-                />
-              )}
-              <Button
-                onClick={() => handleArchiveMode('individual')}
-                disabled={currentArchiveId !== null || currentRenderId !== null}
-                variant="contained"
-                fullWidth
-                size="large"
-                sx={{ 
-                  bgcolor: '#45b7d1',
-                  '&:hover': { bgcolor: '#2196f3' },
-                  py: 1.5,
-                  fontSize: '1.1rem'
-                }}
-              >
-                Start Individual Archive
-              </Button>
-            </CardContent>
-          </Card>
 
-          <Card 
+          <Card
             elevation={currentArchiveId || currentRenderId ? 1 : 4}
-            sx={{ 
+            sx={{
               opacity: currentArchiveId || currentRenderId ? 0.6 : 1,
               transition: 'all 0.3s ease',
               '&:hover': currentArchiveId || currentRenderId ? {} : {
@@ -295,14 +244,14 @@ const ArchiveManager = () => {
               }
             }}
           >
-            <CardContent sx={{ 
-              textAlign: 'center', 
+            <CardContent sx={{
+              textAlign: 'center',
               p: 4,
               display: 'flex',
               flexDirection: 'column',
               height: '100%'
             }}>
-              <Movie sx={{ fontSize: 60, color: '#4ecdc4', mb: 2 }} />
+              <Movie sx={{ fontSize: 60, color: '#D51F9C', mb: 2 }} />
               <Typography variant="h6" component="h3" gutterBottom fontWeight="bold">
                 Composed Archive
               </Typography>
@@ -310,10 +259,10 @@ const ArchiveManager = () => {
                 Single video with all participants in one view
               </Typography>
               {(currentArchiveId || currentRenderId) && (
-                <Chip 
-                  label={currentArchiveId ? "Archive in progress" : "Composer in progress"} 
-                  size="small" 
-                  color="warning" 
+                <Chip
+                  label={currentArchiveId ? "Archive in progress" : "Composer in progress"}
+                  size="small"
+                  color="warning"
                   sx={{ mb: 2 }}
                 />
               )}
@@ -323,9 +272,8 @@ const ArchiveManager = () => {
                 variant="contained"
                 fullWidth
                 size="large"
-                sx={{ 
-                  bgcolor: '#4ecdc4',
-                  '&:hover': { bgcolor: '#26a69a' },
+                sx={{
+                  bgcolor: '#D51F9C',
                   py: 1.5,
                   fontSize: '1.1rem'
                 }}
@@ -335,9 +283,9 @@ const ArchiveManager = () => {
             </CardContent>
           </Card>
 
-          <Card 
+          <Card
             elevation={currentArchiveId || currentRenderId ? 1 : 4}
-            sx={{ 
+            sx={{
               opacity: currentArchiveId || currentRenderId ? 0.6 : 1,
               transition: 'all 0.3s ease',
               '&:hover': currentArchiveId || currentRenderId ? {} : {
@@ -346,14 +294,64 @@ const ArchiveManager = () => {
               }
             }}
           >
-            <CardContent sx={{ 
-              textAlign: 'center', 
+            <CardContent sx={{
+              textAlign: 'center',
               p: 4,
               display: 'flex',
               flexDirection: 'column',
               height: '100%'
             }}>
-              <Palette sx={{ fontSize: 60, color: '#9c27b0', mb: 2 }} />
+              <Videocam sx={{ fontSize: 60, color: '#90929B', mb: 2 }} />
+              <Typography variant="h6" component="h3" gutterBottom fontWeight="bold">
+                Individual Archive
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 3, flexGrow: 1 }}>
+                Separate video files for each participant
+              </Typography>
+              {(currentArchiveId || currentRenderId) && (
+                <Chip
+                  label={currentArchiveId ? "Archive in progress" : "Composer in progress"}
+                  size="small"
+                  color="warning"
+                  sx={{ mb: 2 }}
+                />
+              )}
+              <Button
+                onClick={() => handleArchiveMode('individual')}
+                disabled={currentArchiveId !== null || currentRenderId !== null}
+                variant="contained"
+                fullWidth
+                size="large"
+                sx={{
+                  bgcolor: '#90929B',
+                  py: 1.5,
+                  fontSize: '1.1rem'
+                }}
+              >
+                Start Individual Archive
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card
+            elevation={currentArchiveId || currentRenderId ? 1 : 4}
+            sx={{
+              opacity: currentArchiveId || currentRenderId ? 0.6 : 1,
+              transition: 'all 0.3s ease',
+              '&:hover': currentArchiveId || currentRenderId ? {} : {
+                transform: 'translateY(-4px)',
+                boxShadow: 8
+              }
+            }}
+          >
+            <CardContent sx={{
+              textAlign: 'center',
+              p: 4,
+              display: 'flex',
+              flexDirection: 'column',
+              height: '100%'
+            }}>
+              <Palette sx={{ fontSize: 60, color: '#86C7ED', mb: 2 }} />
               <Typography variant="h6" component="h3" gutterBottom fontWeight="bold">
                 Experience Composer
               </Typography>
@@ -372,10 +370,10 @@ const ArchiveManager = () => {
                 helperText="Enter a publicly accessible URL (min. 15 characters)"
               />
               {(currentArchiveId || currentRenderId) && (
-                <Chip 
-                  label={currentArchiveId ? "Archive in progress" : "Composer in progress"} 
-                  size="small" 
-                  color="warning" 
+                <Chip
+                  label={currentArchiveId ? "Archive in progress" : "Composer in progress"}
+                  size="small"
+                  color="warning"
                   sx={{ mb: 2 }}
                 />
               )}
@@ -385,9 +383,8 @@ const ArchiveManager = () => {
                 variant="contained"
                 fullWidth
                 size="large"
-                sx={{ 
-                  bgcolor: '#9c27b0',
-                  '&:hover': { bgcolor: '#7b1fa2' },
+                sx={{
+                  bgcolor: '#86C7ED',
                   py: 1.5,
                   fontSize: '1.1rem'
                 }}
@@ -399,11 +396,11 @@ const ArchiveManager = () => {
         </Box>
 
         {(currentArchiveId || currentRenderId) && (
-          <Alert 
-            severity="warning" 
-            sx={{ 
-              mt: 4, 
-              maxWidth: '600px', 
+          <Alert
+            severity="warning"
+            sx={{
+              mt: 4,
+              maxWidth: '600px',
               mx: 'auto',
               '& .MuiAlert-message': {
                 width: '100%'
