@@ -20,11 +20,11 @@ import type { ConnectionState, VideoSession } from '../types';
 interface VideoPublisherProps {
   session: VideoSession | null;
   onConnectionChange: (state: ConnectionState) => void;
-  onReady?: (connectAndPublish: () => Promise<void>, cleanup: () => void) => void;
+  onReady?: (connectAndPublish: () => Promise<void>, cleanup: () => void, getSession: () => OT.Session | null) => void;
 }
 
-const VideoPublisher = ({ 
-  session, 
+const VideoPublisher = ({
+  session,
   onConnectionChange,
   onReady
 }: VideoPublisherProps): ReactElement => {
@@ -32,7 +32,7 @@ const VideoPublisher = ({
   const [isConnecting, setIsConnecting] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [error, setError] = useState<string>('');
-  
+
   const publisherRef = useRef<HTMLDivElement>(null);
   const publisherInstanceRef = useRef<OT.Publisher | null>(null);
 
@@ -42,12 +42,12 @@ const VideoPublisher = ({
       publisherInstanceRef.current.destroy();
       publisherInstanceRef.current = null;
       setIsPublishing(false);
-      
+
       // Clear the container to remove any leftover DOM elements
       if (publisherRef.current) {
         publisherRef.current.innerHTML = '';
       }
-      
+
       onConnectionChange({
         isConnected: true,
         isPublishing: false,
@@ -63,12 +63,12 @@ const VideoPublisher = ({
         publisherInstanceRef.current.destroy();
         publisherInstanceRef.current = null;
       }
-      
+
       // Clear the container
       if (publisherRef.current) {
         publisherRef.current.innerHTML = '';
       }
-      
+
       otSession.disconnect();
       setOtSession(null);
       setIsPublishing(false);
@@ -84,7 +84,7 @@ const VideoPublisher = ({
     if (!session) {
       return;
     }
-    
+
     if (isConnecting || isPublishing) {
       return;
     }
@@ -95,15 +95,15 @@ const VideoPublisher = ({
 
       // Step 1: Connect to session if not already connected
       let activeSession = otSession;
-      
+
       if (!activeSession) {
         const apiKey = import.meta.env.VITE_VONAGE_API_KEY;
         if (!apiKey) {
           throw new Error('VITE_VONAGE_API_KEY environment variable is required');
         }
-        
+
         const newSession = OT.initSession(apiKey, session.sessionId);
-        
+
         // Set up event listeners (simplified)
         newSession.on('connected', () => {
           // Don't call onConnectionChange here to avoid state conflicts
@@ -133,7 +133,7 @@ const VideoPublisher = ({
       if (activeSession && publisherRef.current && !publisherInstanceRef.current) {
         // Clear container
         publisherRef.current.innerHTML = '';
-        
+
         // Create publisher
         const publisher = OT.initPublisher(publisherRef.current, {
           insertMode: 'append',
@@ -184,11 +184,11 @@ const VideoPublisher = ({
           });
         });
       }
-      
+
     } catch (error) {
       console.error('connectAndPublish error:', error);
       setError(error instanceof Error ? error.message : 'Failed to connect and publish');
-      
+
       // Cleanup on error
       if (publisherInstanceRef.current) {
         try {
@@ -198,7 +198,7 @@ const VideoPublisher = ({
         }
         publisherInstanceRef.current = null;
       }
-      
+
       // Don't call onConnectionChange here to avoid premature state resets
     } finally {
       setIsConnecting(false);
@@ -211,12 +211,17 @@ const VideoPublisher = ({
     handleDisconnect();
   }, [handleStopPublishing, handleDisconnect]);
 
+  // Getter for session
+  const getSession = useCallback(() => {
+    return otSession;
+  }, [otSession]);
+
   // Expose the connectAndPublish method and cleanup to parent when session is available
   useEffect(() => {
     if (onReady && session) {
-      onReady(connectAndPublish, cleanup);
+      onReady(connectAndPublish, cleanup, getSession);
     }
-  }, [session, onReady, connectAndPublish, cleanup]);
+  }, [session, onReady, connectAndPublish, cleanup, getSession]);
 
   // Cleanup on unmount ONLY
   useEffect(() => {
@@ -241,7 +246,7 @@ const VideoPublisher = ({
         <Typography variant="h6" component="h3" gutterBottom>
           Video Publisher
         </Typography>
-        
+
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
             {error}
@@ -271,7 +276,7 @@ const VideoPublisher = ({
         </Stack>
 
         <Box sx={{ mb: 2 }}>
-          <Chip 
+          <Chip
             icon={<Circle />}
             label={`${isConnected ? 'Connected' : 'Not Connected'}${isPublishing ? ' | Publishing' : ''}`}
             color={isConnected ? 'success' : 'default'}
