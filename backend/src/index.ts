@@ -2,6 +2,9 @@ import { config } from 'dotenv';
 import express from 'express';
 import cors from 'cors';
 import path from 'path';
+import fs from 'fs';
+import axios from 'axios';
+import AdmZip from 'adm-zip';
 import { Video, ArchiveOutputMode, ExperienceComposerResolution } from '@vonage/video';
 import { Auth } from '@vonage/auth';
 import { getRandomFact } from './randomFacts';
@@ -26,9 +29,14 @@ const video = new Video(credentials);
 app.use(cors());
 app.use(express.json());
 
-// Serve static files from the frontend build directory
 const frontendPath = path.join(__dirname, '../../frontend/dist');
 app.use(express.static(frontendPath));
+
+const extractedPath = path.join(__dirname, '../extracted');
+if (!fs.existsSync(extractedPath)) {
+  fs.mkdirSync(extractedPath, { recursive: true });
+}
+app.use('/extracted', express.static(extractedPath));
 
 const renderArchiveMap = new Map<string, string>();
 
@@ -336,6 +344,84 @@ app.post('/composer/:renderId/stop', async (req, res) => {
     
     res.status(500).json({ 
       error: `Failed to stop Experience Composer: ${error.message || error}`,
+      success: false
+    });
+  }
+});
+
+app.post('/archives/extract', async (req, res) => {
+  try {
+    const { url, archiveId } = req.body;
+    
+    if (!url) {
+      return res.status(400).json({
+        error: 'Archive URL is required',
+        success: false
+      });
+    }
+
+    console.log('Downloading archive from:', url);
+    const response = await axios({
+      method: 'GET',
+      url,
+      responseType: 'arraybuffer'
+    });
+
+    const archiveFolderName = archiveId || `archive_${Date.now()}`;
+    const archiveFolder = path.join(extractedPath, archiveFolderName);
+    
+    if (fs.existsSync(archiveFolder)) {
+      fs.rmSync(archiveFolder, { recursive: true });
+    }
+    fs.mkdirSync(archiveFolder, { recursive: true });
+
+    const zip = new AdmZip(Buffer.from(response.data));
+    zip.extractAllTo(archiveFolder, true);
+
+    const findWebmFiles = (dir: string): string[] => {
+      const files: string[] = [];
+      const items = fs.readdirSync(dir);
+      
+      for (const item of items) {
+        const fullPath = path.join(dir, item);
+        const stat = fs.statSync(fullPath);
+        
+        if (stat.isDirectory()) {
+          files.push(...findWebmFiles(fullPath));
+        } else if (item.toLowerCase().endsWith('.webm')) {
+          const relativePath = path.relative(extractedPath, fullPath);
+          console.warn()
+          files.push(relativePath.replace(/\\/g, '/'));
+        }
+      }
+      
+      return files;
+    };
+
+    const webmFiles = findWebmFiles(archiveFolder);
+
+    if (webmFiles.length === 0) {
+      return res.status(404).json({
+        error: 'No .webm files found in archive',
+        success: false
+      });
+    }
+
+    const fileUrls = webmFiles.map(file => ({
+      filename: path.basename(file),
+      url: `/extracted/${file}`
+    }));
+
+    res.json({
+      success: true,
+      files: fileUrls,
+      count: fileUrls.length
+    });
+
+  } catch (error: any) {
+    console.error('Error extracting archive:', error);
+    res.status(500).json({ 
+      error: `Failed to extract archive: ${error.message || error}`,
       success: false
     });
   }

@@ -2,6 +2,8 @@ import axios from 'axios';
 
 const API_BASE = window.location.origin.includes('localhost') ? 'http://localhost:3345' : window.location.origin;
 
+export const getBackendUrl = (): string => API_BASE;
+
 export const apiCall = async (
   endpoint: string, 
   method = 'GET', 
@@ -18,4 +20,24 @@ export const apiCall = async (
   } catch (error) {
     throw new Error(`API Error: ${error}`);
   }
+};
+
+export interface ExtractedFile {
+  filename: string;
+  url: string;
+}
+
+export interface ExtractArchiveResponse {
+  success: boolean;
+  files: ExtractedFile[];
+  count: number;
+  error?: string;
+}
+
+export const extractArchive = async (
+  url: string, 
+  archiveId: string
+): Promise<ExtractArchiveResponse> => {
+  const response = await apiCall('/archives/extract', 'POST', { url, archiveId });
+  return response as ExtractArchiveResponse;
 };

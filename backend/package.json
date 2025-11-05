@@ -15,11 +15,14 @@
   "dependencies": {
     "@vonage/auth": "^1.13.1",
     "@vonage/video": "^1.26.1",
+    "adm-zip": "^0.5.16",
+    "axios": "^1.13.2",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.1.0"
   },
   "devDependencies": {
+    "@types/adm-zip": "^0.5.7",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
     "@types/node": "^24.9.1",
