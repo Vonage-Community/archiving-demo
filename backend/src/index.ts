@@ -5,8 +5,8 @@ import path from 'path';
 import fs from 'fs';
 import axios from 'axios';
 import AdmZip from 'adm-zip';
-import { Video, ArchiveOutputMode, ExperienceComposerResolution } from '@vonage/video';
-import { Auth } from '@vonage/auth';
+import OpenTok from 'opentok';
+import jwt from 'jsonwebtoken';
 import { getRandomFact } from './randomFacts';
 
 config({ path: path.join(__dirname, '../.env') });
@@ -14,17 +14,21 @@ config({ path: path.join(__dirname, '../.env') });
 const app = express();
 const PORT = parseInt(process.env.VCR_PORT || process.env.PORT || '3345', 10);
 
-const privateKey = process.env.VONAGE_PRIVATE_KEY 
-  ? process.env.VONAGE_PRIVATE_KEY.replace(/\\n/g, '\n')
-  : 'your_api_secret';
+const apiKey = process.env.OPENTOK_API_KEY || process.env.VONAGE_APP_ID || 'your_api_key';
+const apiSecret = process.env.OPENTOK_API_SECRET || 'your_api_secret';
 
+const opentok = new OpenTok(apiKey, apiSecret);
 
-const credentials = new Auth({
-  applicationId: process.env.VONAGE_APP_ID || 'your_api_key',
-  privateKey
-});
-
-const video = new Video(credentials);
+const generateJWT = () => {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = {
+    iss: apiKey,
+    ist: 'project',
+    iat: now,
+    exp: now + 180 // 3 minutes
+  };
+  return jwt.sign(payload, apiSecret);
+};
 
 app.use(cors());
 app.use(express.json());
@@ -54,10 +58,18 @@ app.get('/health', (req, res) => {
 
 app.post('/sessions', async (req, res) => {
   try {
-    const session = await video.createSession();
-    res.json({ 
-      sessionId: session.sessionId,
-      success: true
+    opentok.createSession({ mediaMode: 'routed' }, (error: Error | null, session?: any) => {
+      if (error) {
+        console.error('Error creating session:', error);
+        return res.status(500).json({ 
+          error: 'Failed to create session',
+          success: false
+        });
+      }
+      res.json({ 
+        sessionId: session?.sessionId,
+        success: true
+      });
     });
   } catch (error) {
     console.error('Error creating session:', error);
@@ -77,7 +89,7 @@ app.post('/sessions/:sessionId/tokens', async (req, res) => {
     if (data) tokenOptions.data = data;
     if (expireTime) tokenOptions.expireTime = expireTime;
     
-    const token = await video.generateClientToken(sessionId, tokenOptions);
+    const token = opentok.generateToken(sessionId, tokenOptions);
     res.json({ 
       token,
       success: true
@@ -104,16 +116,27 @@ app.get('/archives', async (req, res) => {
       options.sessionId = sessionId as string;
     }
     
-    const archives = await video.searchArchives(options);
-    res.json({
-      archives: archives.items,
-      totalCount: archives.count,
-      success: true
+    opentok.listArchives(options, (error: Error | null, archives?: any, totalCount?: number) => {
+      if (error) {
+        console.error('Error listing archives:', error);
+        console.error('Error details:', JSON.stringify(error, null, 2));
+        return res.status(500).json({ 
+          error: 'Failed to list archives',
+          message: error.message || 'Unknown error',
+          success: false
+        });
+      }
+      res.json({
+        archives: archives || [],
+        totalCount: totalCount || 0,
+        success: true
+      });
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error listing archives:', error);
     res.status(500).json({ 
       error: 'Failed to list archives',
+      message: error?.message || 'Unknown error',
       success: false
     });
   }
@@ -130,22 +153,33 @@ app.post('/archives/start/audio-only', async (req, res) => {
       });
     }
     
-    const archive = await video.startArchive(sessionId, {
+    opentok.startArchive(sessionId, {
       name,
       hasAudio: true,
       hasVideo: false,
-      outputMode: ArchiveOutputMode.COMPOSED
+      outputMode: 'composed'
+    }, (error: Error | null, archive?: any) => {
+      if (error) {
+        console.error('Error starting audio-only archive:', error);
+        console.error('Error details:', JSON.stringify(error, null, 2));
+        return res.status(500).json({ 
+          error: 'Failed to start audio-only archive',
+          message: error.message || 'Unknown error',
+          details: (error as any).message || String(error),
+          success: false
+        });
+      }
+      res.json({
+        archiveId: archive?.id,
+        archive,
+        success: true
+      });
     });
-    
-    res.json({
-      archiveId: archive.id,
-      archive,
-      success: true
-    });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error starting audio-only archive:', error);
     res.status(500).json({ 
       error: 'Failed to start audio-only archive',
+      message: error?.message || 'Unknown error',
       success: false
     });
   }
@@ -166,7 +200,7 @@ app.post('/archives/start/composed', async (req, res) => {
       name,
       hasAudio: true,
       hasVideo: true,
-      outputMode: ArchiveOutputMode.COMPOSED,
+      outputMode: 'composed',
       resolution
     };
     
@@ -174,17 +208,28 @@ app.post('/archives/start/composed', async (req, res) => {
       archiveOptions.layout = layout;
     }
     
-    const archive = await video.startArchive(sessionId, archiveOptions);
-    
-    res.json({
-      archiveId: archive.id,
-      archive,
-      success: true
+    opentok.startArchive(sessionId, archiveOptions, (error: Error | null, archive?: any) => {
+      if (error) {
+        console.error('Error starting composed archive:', error);
+        console.error('Error details:', JSON.stringify(error, null, 2));
+        return res.status(500).json({ 
+          error: 'Failed to start composed archive',
+          message: error.message || 'Unknown error',
+          details: (error as any).message || String(error),
+          success: false
+        });
+      }
+      res.json({
+        archiveId: archive?.id,
+        archive,
+        success: true
+      });
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error starting composed archive:', error);
     res.status(500).json({ 
       error: 'Failed to start composed archive',
+      message: error?.message || 'Unknown error',
       success: false
     });
   }
@@ -201,22 +246,33 @@ app.post('/archives/start/individual', async (req, res) => {
       });
     }
     
-    const archive = await video.startArchive(sessionId, {
+    opentok.startArchive(sessionId, {
       name,
       hasAudio: true,
       hasVideo: true,
-      outputMode: ArchiveOutputMode.INDIVIDUAL
+      outputMode: 'individual'
+    }, (error: Error | null, archive?: any) => {
+      if (error) {
+        console.error('Error starting individual archive:', error);
+        console.error('Error details:', JSON.stringify(error, null, 2));
+        return res.status(500).json({ 
+          error: 'Failed to start individual archive',
+          message: error.message || 'Unknown error',
+          details: (error as any).message || String(error),
+          success: false
+        });
+      }
+      res.json({
+        archiveId: archive?.id,
+        archive,
+        success: true
+      });
     });
-    
-    res.json({
-      archiveId: archive.id,
-      archive,
-      success: true
-    });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error starting individual archive:', error);
     res.status(500).json({ 
       error: 'Failed to start individual archive',
+      message: error?.message || 'Unknown error',
       success: false
     });
   }
@@ -226,12 +282,19 @@ app.post('/archives/:archiveId/stop', async (req, res) => {
   try {
     const { archiveId } = req.params;
     
-    const archive = await video.stopArchive(archiveId);
-    
-    res.json({
-      archiveId: archive.id,
-      archive,
-      success: true
+    opentok.stopArchive(archiveId, (error: Error | null, archive?: any) => {
+      if (error) {
+        console.error('Error stopping archive:', error);
+        return res.status(500).json({ 
+          error: 'Failed to stop archive',
+          success: false
+        });
+      }
+      res.json({
+        archiveId: archive?.id,
+        archive,
+        success: true
+      });
     });
   } catch (error) {
     console.error('Error stopping archive:', error);
@@ -242,13 +305,10 @@ app.post('/archives/:archiveId/stop', async (req, res) => {
   }
 });
 
-// Catch-all route to serve frontend for client-side routing
-// Using a regex pattern for Express 5 compatibility
 app.get(/.*/, (req, res) => {
   res.sendFile(path.join(frontendPath, 'index.html'));
 });
 
-// Listen on 0.0.0.0 for containerized environments like VCR
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server is running on port ${PORT}`);
 });
@@ -272,39 +332,64 @@ app.post('/composer/start', async (req, res) => {
       });
     }
 
-    const token = await video.generateClientToken(sessionId, {
+    const token = opentok.generateToken(sessionId, {
       role: 'moderator'
     });
     
-    const render = await video.startExperienceComposerRender(sessionId, token, {
-      url, 
-      maxDuration: 1800, // 30 minutes max
-      resolution: ExperienceComposerResolution.HD_LANDSCAPE
-    });
-
     const randomFact = getRandomFact();
 
-    const archive = await video.startArchive(sessionId, {
+    const jwtToken = generateJWT();
+    const renderResponse = await axios.post(
+      `https://api.opentok.com/v2/project/${apiKey}/render`,
+      {
+        sessionId,
+        token,
+        url,
+        maxDuration: 1800,
+        resolution: '1280x720',
+        properties: {
+          name: `${randomFact} - Experience Composer Render`
+        }
+      },
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'X-OPENTOK-AUTH': jwtToken
+        }
+      }
+    );
+
+    const render = renderResponse.data;
+
+    opentok.startArchive(sessionId, {
       name: `${randomFact} - Experience Composer Archive`,
       hasAudio: true,
       hasVideo: true,
-      outputMode: ArchiveOutputMode.COMPOSED
-    });
+      outputMode: 'composed'
+    }, (archiveError: Error | null, archive?: any) => {
+      if (archiveError) {
+        console.error('Error starting archive:', archiveError);
+        return res.status(500).json({ 
+          error: `Failed to start archive: ${archiveError.message || archiveError}`,
+          success: false
+        });
+      }
 
+      renderArchiveMap.set(render.id, archive?.id || '');
 
-    renderArchiveMap.set(render.id, archive.id);
-
-    res.json({
-      render,
-      archive,
-      archiveId: archive.id,
-      success: true
+      res.json({
+        render,
+        archive,
+        archiveId: archive?.id,
+        success: true
+      });
     });
 
   } catch (error: any) {
     console.error('Error starting Experience Composer:', error);
+    const errorMessage = error.response?.data?.message || error.message;
     res.status(500).json({ 
-      error: `Failed to start Experience Composer: ${error.message || error}`,
+      error: `Failed to start Experience Composer: ${errorMessage}`,
       success: false
     });
   }
@@ -316,23 +401,39 @@ app.post('/composer/:renderId/stop', async (req, res) => {
     
     const archiveId = renderArchiveMap.get(renderId);
     
-    const render = await video.stopExperienceComposerRender(renderId);
-
-    let archive = null;
-    if (archiveId) {
-      try {
-        archive = await video.stopArchive(archiveId);
-        renderArchiveMap.delete(renderId);
-      } catch (archiveError) {
-        console.error('Error stopping associated archive:', archiveError);
+    const jwtToken = generateJWT();
+    const renderResponse = await axios.delete(
+      `https://api.opentok.com/v2/project/${apiKey}/render/${renderId}`,
+      {
+        headers: {
+          'X-OPENTOK-AUTH': jwtToken
+        }
       }
-    }
+    );
 
-    res.json({
-      render,
-      archive,
-      success: true
-    });
+    const render = renderResponse.data;
+
+    if (archiveId) {
+      opentok.stopArchive(archiveId, (archiveError: Error | null, archive?: any) => {
+        if (archiveError) {
+          console.error('Error stopping associated archive:', archiveError);
+        }
+        renderArchiveMap.delete(renderId);
+        
+        res.json({
+          render,
+          archive: archive || null,
+          success: true
+        });
+      });
+    } else {
+      renderArchiveMap.delete(renderId);
+      res.json({
+        render,
+        archive: null,
+        success: true
+      });
+    }
   } catch (error: any) {
     if (error.response?.status === 404) {
       renderArchiveMap.delete(req.params.renderId);
@@ -342,8 +443,9 @@ app.post('/composer/:renderId/stop', async (req, res) => {
       });
     }
     
+    const errorMessage = error.response?.data?.message || error.message;
     res.status(500).json({ 
-      error: `Failed to stop Experience Composer: ${error.message || error}`,
+      error: `Failed to stop Experience Composer: ${errorMessage}`,
       success: false
     });
   }
@@ -359,8 +461,6 @@ app.post('/archives/extract', async (req, res) => {
         success: false
       });
     }
-
-    console.log('Downloading archive from:', url);
     const response = await axios({
       method: 'GET',
       url,

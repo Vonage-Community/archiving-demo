@@ -97,11 +97,7 @@ const VideoPublisher = ({
       let activeSession = otSession;
 
       if (!activeSession) {
-        const apiKey = import.meta.env.VITE_VONAGE_API_KEY;
-        if (!apiKey) {
-          throw new Error('VITE_VONAGE_API_KEY environment variable is required');
-        }
-
+        const apiKey = import.meta.env.VITE_OPENTOK_API_KEY;
         const newSession = OT.initSession(apiKey, session.sessionId);
 
         // Set up event listeners (simplified)

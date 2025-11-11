@@ -100,9 +100,12 @@ export const useVonageApi = () => {
         listArchives(); // Refresh archive list
       } else {
         console.error(`START ${type.toUpperCase()} ARCHIVE ERROR`, result);
+        alert(`Failed to start archive: ${(result as { error?: string; message?: string }).error || (result as { message?: string }).message || 'Unknown error'}`);
       }
     } catch (error) {
       console.error(`START ${type.toUpperCase()} ARCHIVE ERROR`, { error: error instanceof Error ? error.message : String(error) });
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      alert(`Failed to start archive: ${errorMessage}`);
     }
     setLoading('');
   };

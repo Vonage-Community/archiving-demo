@@ -17,7 +17,16 @@ export const apiCall = async (
       data: body
     });
     return response.data;
-  } catch (error) {
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
+      const errorMessage = error.response?.data?.message || 
+                          error.response?.data?.details || 
+                          error.response?.data?.error || 
+                          error.message;
+      const enhancedError = new Error(`API Error: ${errorMessage}`) as Error & { response?: typeof error.response };
+      enhancedError.response = error.response;
+      throw enhancedError;
+    }
     throw new Error(`API Error: ${error}`);
   }
 };

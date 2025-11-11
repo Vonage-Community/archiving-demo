@@ -8,15 +8,16 @@ instance:
   entrypoint: [node, backend/dist/index.js]
   application-id: 003a78da-868f-4a28-bb7b-be194ed8b7af
   environment:
-    - name: VONAGE_APP_ID
-      secret: VONAGE_APP_ID
-    - name: VONAGE_PRIVATE_KEY
-      secret: VONAGE_PRIVATE_KEY
-    - name: VITE_VONAGE_API_KEY
-      secret: VONAGE_APP_ID
+    - name: VITE_OPENTOK_API_KEY
+      secret: VITE_OPENTOK_API_KEY
+    - name: OPENTOK_API_KEY
+      secret: OPENTOK_API_KEY
+    - name: OPENTOK_API_SECRET
+      secret: OPENTOK_API_SECRET
   secrets:
-    - VONAGE_APP_ID
-    - VONAGE_PRIVATE_KEY
+    - OPENTOK_API_KEY
+    - OPENTOK_API_SECRET
+    - VITE_OPENTOK_API_KEY
 debug:
   entrypoint: [node, backend/dist/index.js]
   application-id: 003a78da-868f-4a28-bb7b-be194ed8b7af

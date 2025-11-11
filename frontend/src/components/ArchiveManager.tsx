@@ -173,10 +173,13 @@ const ArchiveManager = () => {
     try {
       const sessionId = await ensureSessionAndPublishing();
 
-      // For composed mode, add blurred video and screen share publishers
       if (mode === 'composed') {
         await publishBlurredPublisher();
         await publishScreenShare();
+      }
+
+      if (mode === 'individual') {
+        await publishBlurredPublisher();
       }
 
       await startArchive(mode, sessionId);
