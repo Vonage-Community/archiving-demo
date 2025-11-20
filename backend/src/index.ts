@@ -187,7 +187,7 @@ app.post('/archives/start/audio-only', async (req, res) => {
 
 app.post('/archives/start/composed', async (req, res) => {
   try {
-    const { sessionId, name = 'Composed Archive', layout, resolution = '1280x720' } = req.body;
+    const { sessionId, name = 'Composed Archive', resolution = '1280x720' } = req.body;
     
     if (!sessionId) {
       return res.status(400).json({
@@ -201,12 +201,13 @@ app.post('/archives/start/composed', async (req, res) => {
       hasAudio: true,
       hasVideo: true,
       outputMode: 'composed',
-      resolution
+      resolution, 
+      layout: { 
+        type: 'bestFit',
+        screenshareType: 'pip'
+      }
     };
     
-    if (layout) {
-      archiveOptions.layout = layout;
-    }
     
     opentok.startArchive(sessionId, archiveOptions, (error: Error | null, archive?: any) => {
       if (error) {
@@ -327,7 +328,7 @@ app.post('/composer/start', async (req, res) => {
 
     if (!url) {
       return res.status(400).json({
-        error: 'url is required - must be a web application that renders Vonage Video session',
+        error: 'url is required - must be a web application URL',
         success: false
       });
     }
@@ -365,7 +366,11 @@ app.post('/composer/start', async (req, res) => {
       name: `${randomFact} - Experience Composer Archive`,
       hasAudio: true,
       hasVideo: true,
-      outputMode: 'composed'
+      outputMode: 'composed',
+      layout: { 
+        type: 'bestFit',
+        screenshareType: 'pip'
+      }
     }, (archiveError: Error | null, archive?: any) => {
       if (archiveError) {
         console.error('Error starting archive:', archiveError);
@@ -379,6 +384,7 @@ app.post('/composer/start', async (req, res) => {
 
       res.json({
         render,
+        renderId: render.id,
         archive,
         archiveId: archive?.id,
         success: true

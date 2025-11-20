@@ -9,7 +9,7 @@ import {
   CardContent,
   Link
 } from '@mui/material';
-import { Stop, Download, PlayArrow, Archive as ArchiveIcon, OpenInNew } from '@mui/icons-material';
+import { Stop, Download, PlayArrow, OpenInNew } from '@mui/icons-material';
 import type { Archive } from '../types';
 import ArchivePlayModal from './ArchivePlayModal';
 
@@ -20,9 +20,6 @@ interface ArchiveItemProps {
 
 const ArchiveItem = ({ archive, onStopArchive }: ArchiveItemProps): ReactElement => {
   const [isPlayModalOpen, setIsPlayModalOpen] = useState(false);
-
-  const isZipFile = archive.url?.toLowerCase().endsWith('.zip') ||
-    archive.url?.toLowerCase().includes('.zip');
 
   const handleDownload = () => {
     if (archive.url) {
@@ -51,16 +48,11 @@ const ArchiveItem = ({ archive, onStopArchive }: ArchiveItemProps): ReactElement
                 size="small"
                 color={archive.status === 'started' ? 'success' : 'default'}
               />
-              <Chip
-                label={archive.outputMode}
-                size="small"
-                variant="outlined"
-              />
             </Stack>
             <Typography variant="body2" color="text.secondary">
               ID:{' '}
               <Link
-                href={`https://tools.vonage.com/video/archive-inspector/archive/${archive.id}`}
+                href={`https://tokbox.com/developer/tools/archive-inspector/archive/${archive.id}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 sx={{
@@ -93,12 +85,12 @@ const ArchiveItem = ({ archive, onStopArchive }: ArchiveItemProps): ReactElement
                 <Button
                   onClick={handlePlay}
                   variant="contained"
-                  color={isZipFile ? "warning" : "success"}
+                  color="success"
                   size="small"
                   sx={{ minWidth: 'auto', px: 0.75 }}
-                  title={isZipFile ? "View Archive Details" : "Play Video"}
+                  title="Play Video"
                 >
-                  {isZipFile ? <ArchiveIcon /> : <PlayArrow />}
+                  <PlayArrow />
                 </Button>
                 <Button
                   onClick={handleDownload}

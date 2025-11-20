@@ -12,3 +12,6 @@ yarn-error.log
 *.log
 coverage/
 extracted/
+backend/.env
+frontend/.env
+vcr.yml

@@ -7,6 +7,7 @@ export const useVonageApi = () => {
   const [currentSession, setCurrentSession] = useState<string>('');
   const [currentToken, setCurrentToken] = useState<string>('');
   const [currentArchiveId, setCurrentArchiveId] = useState<string | null>(null);
+  const [currentArchiveMode, setCurrentArchiveMode] = useState<ArchiveType | null>(null);
   const [currentRenderId, setCurrentRenderId] = useState<string | null>(null);
   const [composerArchiveId, setComposerArchiveId] = useState<string | null>(null);
   const [archives, setArchives] = useState<Archive[]>([]);
@@ -85,9 +86,10 @@ export const useVonageApi = () => {
     setLoading(`archive-${type}`);
     try {
       const randomFact = getRandomFact();
+      const utcTime = new Date().toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
       const body: Record<string, unknown> = {
         sessionId: activeSessionId,
-        name: `${randomFact} - ${type.charAt(0).toUpperCase() + type.slice(1)} Archive Test`
+        name: `${randomFact} - ${type.charAt(0).toUpperCase() + type.slice(1)} Archive Test - ${utcTime}`
       };
       
       if (type === 'composed') {
@@ -97,6 +99,7 @@ export const useVonageApi = () => {
       const result = await apiCall(`/archives/start/${type}`, 'POST', body) as ApiResponse & { archiveId?: string };
       if (result.success) {
         setCurrentArchiveId(result.archiveId || '');
+        setCurrentArchiveMode(type);
         listArchives(); // Refresh archive list
       } else {
         console.error(`START ${type.toUpperCase()} ARCHIVE ERROR`, result);
@@ -121,6 +124,7 @@ export const useVonageApi = () => {
       const result = await apiCall(`/archives/${id}/stop`, 'POST') as ApiResponse;
       if (result.success) {
         setCurrentArchiveId(null); // Reset current archive ID
+        setCurrentArchiveMode(null);
         listArchives(); // Refresh archive list
       }
     } catch (error) {
@@ -219,6 +223,7 @@ export const useVonageApi = () => {
     currentSession,
     currentToken,
     currentArchiveId,
+    currentArchiveMode,
     currentRenderId,
     composerArchiveId,
     archives,
