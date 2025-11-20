@@ -54,7 +54,7 @@ const theme = createTheme({
   },
 });
 
-function App() {
+const App = () => {
   const {
     archives,
     loading,
@@ -66,12 +66,10 @@ function App() {
     <ThemeProvider theme={theme}>
       <CssBaseline />
 
-      {/* Loading Progress */}
       {loading && (
         <LinearProgress color="secondary" />
       )}
 
-      {/* Main Content */}
       <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
         {loading && (
           <Box sx={{ 
@@ -88,10 +86,8 @@ function App() {
           </Box>
         )}
 
-        {/* Archive Management */}
         <ArchiveManager />
 
-        {/* Archive List */}
         <ArchiveList
           archives={archives}
           onStopArchive={stopArchive}
