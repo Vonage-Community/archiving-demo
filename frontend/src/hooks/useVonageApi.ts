@@ -1,7 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import type { Archive, ArchiveType, LoadingState, ApiResponse, VideoSession, ConnectionState } from '../types';
 import { apiCall } from '../utils/api';
-import { getRandomFact } from '../utils/randomFacts';
 
 export const useVonageApi = () => {
   const [currentSession, setCurrentSession] = useState<string>('');
@@ -85,11 +84,8 @@ export const useVonageApi = () => {
     }
     setLoading(`archive-${type}`);
     try {
-      const randomFact = getRandomFact();
-      const utcTime = new Date().toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
       const body: Record<string, unknown> = {
         sessionId: activeSessionId,
-        name: `${randomFact} - ${type.charAt(0).toUpperCase() + type.slice(1)} Archive Test - ${utcTime}`
       };
       
       if (type === 'composed') {

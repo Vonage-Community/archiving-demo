@@ -144,7 +144,7 @@ app.get('/archives', async (req, res) => {
 
 app.post('/archives/start/audio-only', async (req, res) => {
   try {
-    const { sessionId, name = 'Audio Only Archive' } = req.body;
+    const { sessionId } = req.body;
     
     if (!sessionId) {
       return res.status(400).json({
@@ -152,6 +152,11 @@ app.post('/archives/start/audio-only', async (req, res) => {
         success: false
       });
     }
+
+    const randomFact = getRandomFact();
+    const utcTime = new Date().toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
+
+    const name = `${randomFact} - Audio Only Archive - ${utcTime}`
     
     opentok.startArchive(sessionId, {
       name,
@@ -187,7 +192,7 @@ app.post('/archives/start/audio-only', async (req, res) => {
 
 app.post('/archives/start/composed', async (req, res) => {
   try {
-    const { sessionId, name = 'Composed Archive', resolution = '1280x720' } = req.body;
+    const { sessionId, resolution = '1280x720' } = req.body;
     
     if (!sessionId) {
       return res.status(400).json({
@@ -195,6 +200,11 @@ app.post('/archives/start/composed', async (req, res) => {
         success: false
       });
     }
+
+    const randomFact = getRandomFact();
+    const utcTime = new Date().toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
+    
+    const name = `${randomFact} - Composed Archive - ${utcTime}`;
     
     const archiveOptions: any = {
       name,
@@ -238,7 +248,7 @@ app.post('/archives/start/composed', async (req, res) => {
 
 app.post('/archives/start/individual', async (req, res) => {
   try {
-    const { sessionId, name = 'Individual Archive' } = req.body;
+    const { sessionId } = req.body;
     
     if (!sessionId) {
       return res.status(400).json({
@@ -246,6 +256,11 @@ app.post('/archives/start/individual', async (req, res) => {
         success: false
       });
     }
+
+    const randomFact = getRandomFact();
+    const utcTime = new Date().toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
+    
+    const name = `${randomFact} - Individual Archive - ${utcTime}`;
     
     opentok.startArchive(sessionId, {
       name,
@@ -338,6 +353,7 @@ app.post('/composer/start', async (req, res) => {
     });
     
     const randomFact = getRandomFact();
+    const utcTime = new Date().toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
 
     const jwtToken = generateJWT();
     const renderResponse = await axios.post(
@@ -363,7 +379,7 @@ app.post('/composer/start', async (req, res) => {
     const render = renderResponse.data;
 
     opentok.startArchive(sessionId, {
-      name: `${randomFact} - Experience Composer Archive`,
+      name: `${randomFact} - Experience Composer Archive - ${utcTime}`,
       hasAudio: true,
       hasVideo: true,
       outputMode: 'composed',
