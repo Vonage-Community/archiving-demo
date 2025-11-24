@@ -1,12 +1,8 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, type ReactElement } from 'react';
 import {
   Box,
-  Button,
   Typography,
-  Card,
-  CardContent,
   Container,
-  TextField,
 } from '@mui/material';
 import {
   AudioFile,
@@ -16,10 +12,30 @@ import {
 } from '@mui/icons-material';
 import * as OT from '@vonage/client-sdk-video';
 import VideoPublisher from './VideoPublisher';
+import ArchiveModeCard from './ArchiveModeCard';
 import { useVonageApi } from '../hooks/useVonageApi';
 import type { ConnectionState } from '../types';
 
-const ArchiveManager = () => {
+/**
+ * ArchiveManager Component
+ * 
+ * Main component for managing Vonage Video API archive sessions and Experience Composer renders.
+ * Provides a UI for starting and stopping different types of video/audio archives:
+ * - Audio-only archives (no video composition)
+ * - Composed archives (single video with all participants)
+ * - Individual archives (separate video files per participant)
+ * - Experience Composer (custom rendered video with interactive elements)
+ * 
+ * The component handles:
+ * - Session creation and token generation
+ * - Video publisher initialization and management
+ * - Archive lifecycle (start/stop)
+ * - Experience Composer lifecycle (start/stop)
+ * - Additional publishers for composed/individual modes (blurred video, screen share)
+ * 
+ * @returns {ReactElement} A container with archive mode selection cards and hidden video publisher
+ */
+const ArchiveManager = (): ReactElement => {
   const {
     currentSession,
     currentToken,
@@ -40,7 +56,7 @@ const ArchiveManager = () => {
     isConnected: false,
     isPublishing: false
   });
-  const [composerUrl, setComposerUrl] = useState<string>('');
+  const [composerUrl, setComposerUrl] = useState<string>('https://neru-6aef4049-archiving-demo-fun-game-dev.use1.runtime.vonage.cloud/');
   const publisherRef = useRef<(() => Promise<void>) | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
   const isPublishingRef = useRef(false);
@@ -259,196 +275,61 @@ const ArchiveManager = () => {
           flexWrap: 'wrap',
           '& > *': { flex: '1 1 250px', maxWidth: 320 }
         }}>
-          <Card
-            elevation={(currentArchiveId || currentRenderId) && currentArchiveMode !== 'audio-only' ? 1 : 4}
-            sx={{
-              opacity: (currentArchiveId || currentRenderId) && currentArchiveMode !== 'audio-only' ? 0.6 : 1,
-              transition: 'all 0.3s ease',
-              '&:hover': (currentArchiveId || currentRenderId) && currentArchiveMode !== 'audio-only' ? {} : {
-                transform: 'translateY(-4px)',
-                boxShadow: 8
-              }
-            }}
-          >
-            <CardContent sx={{
-              textAlign: 'center',
-              p: 4,
-              display: 'flex',
-              flexDirection: 'column',
-              height: '100%'
-            }}>
-              <AudioFile sx={{ fontSize: 60, color: '#FA7655', mb: 2 }} />
-              <Typography variant="h6" component="h3" gutterBottom fontWeight="bold">
-                Audio-Only Archive
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3, flexGrow: 1 }}>
-                Record audio streams without video composition
-              </Typography>
-              <Button
-                onClick={currentArchiveMode === 'audio-only' ? handleStop : () => handleArchiveMode('audio-only')}
-                disabled={(currentArchiveId !== null && currentArchiveMode !== 'audio-only') || currentRenderId !== null}
-                variant="contained"
-                fullWidth
-                size="large"
-                sx={{
-                  bgcolor: currentArchiveMode === 'audio-only' ? '#d32f2f' : '#FA7655',
-                  py: 1.5,
-                  fontSize: '1.1rem',
-                  '&:hover': {
-                    bgcolor: currentArchiveMode === 'audio-only' ? '#c62828' : undefined
-                  }
-                }}
-              >
-                {currentArchiveMode === 'audio-only' ? 'Stop Audio-Only Archive' : 'Start an Audio-Only Archive'}
-              </Button>
-            </CardContent>
-          </Card>
+          <ArchiveModeCard
+            icon={<AudioFile sx={{ fontSize: 60 }} />}
+            iconColor="#FA7655"
+            title="Audio-Only Archive"
+            description="Record audio streams without video composition"
+            buttonLabel="Start an Audio-Only Archive"
+            stopButtonLabel="Stop Audio-Only Archive"
+            isActive={currentArchiveMode === 'audio-only'}
+            isDisabled={(currentArchiveId !== null && currentArchiveMode !== 'audio-only') || currentRenderId !== null}
+            onAction={currentArchiveMode === 'audio-only' ? handleStop : () => handleArchiveMode('audio-only')}
+            buttonColor="#FA7655"
+          />
 
-          <Card
-            elevation={(currentArchiveId || currentRenderId) && currentArchiveMode !== 'composed' ? 1 : 4}
-            sx={{
-              opacity: (currentArchiveId || currentRenderId) && currentArchiveMode !== 'composed' ? 0.6 : 1,
-              transition: 'all 0.3s ease',
-              '&:hover': (currentArchiveId || currentRenderId) && currentArchiveMode !== 'composed' ? {} : {
-                transform: 'translateY(-4px)',
-                boxShadow: 8
-              }
-            }}
-          >
-            <CardContent sx={{
-              textAlign: 'center',
-              p: 4,
-              display: 'flex',
-              flexDirection: 'column',
-              height: '100%'
-            }}>
-              <Videocam sx={{ fontSize: 60, color: '#D51F9C', mb: 2 }} />
-              <Typography variant="h6" component="h3" gutterBottom fontWeight="bold">
-                Composed Archive
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3, flexGrow: 1 }}>
-                Single video with all participants in one view
-              </Typography>
-              <Button
-                onClick={currentArchiveMode === 'composed' ? handleStop : () => handleArchiveMode('composed')}
-                disabled={(currentArchiveId !== null && currentArchiveMode !== 'composed') || currentRenderId !== null}
-                variant="contained"
-                fullWidth
-                size="large"
-                sx={{
-                  bgcolor: currentArchiveMode === 'composed' ? '#d32f2f' : '#D51F9C',
-                  py: 1.5,
-                  fontSize: '1.1rem',
-                  '&:hover': {
-                    bgcolor: currentArchiveMode === 'composed' ? '#c62828' : undefined
-                  }
-                }}
-              >
-                {currentArchiveMode === 'composed' ? 'Stop Composed Archive' : 'Start Composed Archive'}
-              </Button>
-            </CardContent>
-          </Card>
+          <ArchiveModeCard
+            icon={<Videocam sx={{ fontSize: 60 }} />}
+            iconColor="#D51F9C"
+            title="Composed Archive"
+            description="Single video with all participants in one view"
+            buttonLabel="Start Composed Archive"
+            stopButtonLabel="Stop Composed Archive"
+            isActive={currentArchiveMode === 'composed'}
+            isDisabled={(currentArchiveId !== null && currentArchiveMode !== 'composed') || currentRenderId !== null}
+            onAction={currentArchiveMode === 'composed' ? handleStop : () => handleArchiveMode('composed')}
+            buttonColor="#D51F9C"
+          />
 
-          <Card
-            elevation={(currentArchiveId || currentRenderId) && currentArchiveMode !== 'individual' ? 1 : 4}
-            sx={{
-              opacity: (currentArchiveId || currentRenderId) && currentArchiveMode !== 'individual' ? 0.6 : 1,
-              transition: 'all 0.3s ease',
-              '&:hover': (currentArchiveId || currentRenderId) && currentArchiveMode !== 'individual' ? {} : {
-                transform: 'translateY(-4px)',
-                boxShadow: 8
-              }
-            }}
-          >
-            <CardContent sx={{
-              textAlign: 'center',
-              p: 4,
-              display: 'flex',
-              flexDirection: 'column',
-              height: '100%'
-            }}>
-              <Movie sx={{ fontSize: 60, color: '#90929B', mb: 2 }} />
-              <Typography variant="h6" component="h3" gutterBottom fontWeight="bold">
-                Individual Archive
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3, flexGrow: 1 }}>
-                Separate video files for each participant
-              </Typography>
-              <Button
-                onClick={currentArchiveMode === 'individual' ? handleStop : () => handleArchiveMode('individual')}
-                disabled={(currentArchiveId !== null && currentArchiveMode !== 'individual') || currentRenderId !== null}
-                variant="contained"
-                fullWidth
-                size="large"
-                sx={{
-                  bgcolor: currentArchiveMode === 'individual' ? '#d32f2f' : '#90929B',
-                  py: 1.5,
-                  fontSize: '1.1rem',
-                  '&:hover': {
-                    bgcolor: currentArchiveMode === 'individual' ? '#c62828' : undefined
-                  }
-                }}
-              >
-                {currentArchiveMode === 'individual' ? 'Stop Individual Archive' : 'Start Individual Archive'}
-              </Button>
-            </CardContent>
-          </Card>
+          <ArchiveModeCard
+            icon={<Movie sx={{ fontSize: 60 }} />}
+            iconColor="#90929B"
+            title="Individual Archive"
+            description="Separate video files for each participant"
+            buttonLabel="Start Individual Archive"
+            stopButtonLabel="Stop Individual Archive"
+            isActive={currentArchiveMode === 'individual'}
+            isDisabled={(currentArchiveId !== null && currentArchiveMode !== 'individual') || currentRenderId !== null}
+            onAction={currentArchiveMode === 'individual' ? handleStop : () => handleArchiveMode('individual')}
+            buttonColor="#90929B"
+          />
 
-          <Card
-            elevation={(currentArchiveId || currentRenderId) && currentRenderId === null ? 1 : 4}
-            sx={{
-              opacity: (currentArchiveId || currentRenderId) && currentRenderId === null ? 0.6 : 1,
-              transition: 'all 0.3s ease',
-              '&:hover': (currentArchiveId || currentRenderId) && currentRenderId === null ? {} : {
-                transform: 'translateY(-4px)',
-                boxShadow: 8
-              }
-            }}
-          >
-            <CardContent sx={{
-              textAlign: 'center',
-              p: 4,
-              display: 'flex',
-              flexDirection: 'column',
-              height: '100%'
-            }}>
-              <Palette sx={{ fontSize: 60, color: '#86C7ED', mb: 2 }} />
-              <Typography variant="h6" component="h3" gutterBottom fontWeight="bold">
-                Experience Composer
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2, flexGrow: 1 }}>
-                Custom rendered video with interactive elements and branding
-              </Typography>
-              <TextField
-                fullWidth
-                label="Composer URL"
-                placeholder="https://example.com"
-                value={composerUrl}
-                onChange={(e) => setComposerUrl(e.target.value)}
-                disabled={currentArchiveId !== null || currentRenderId !== null}
-                size="small"
-                sx={{ mb: 2 }}
-                helperText="Enter a publicly accessible URL (min. 15 characters)"
-              />
-              <Button
-                onClick={currentRenderId ? handleStop : handleExperienceComposer}
-                disabled={currentArchiveId !== null || (currentRenderId === null && (!composerUrl || composerUrl.length < 15))}
-                variant="contained"
-                fullWidth
-                size="large"
-                sx={{
-                  bgcolor: currentRenderId ? '#d32f2f' : '#86C7ED',
-                  py: 1.5,
-                  fontSize: '1.1rem',
-                  '&:hover': {
-                    bgcolor: currentRenderId ? '#c62828' : undefined
-                  }
-                }}
-              >
-                {currentRenderId ? 'Stop Experience Composer' : 'Start Experience Composer'}
-              </Button>
-            </CardContent>
-          </Card>
+          <ArchiveModeCard
+            icon={<Palette sx={{ fontSize: 60 }} />}
+            iconColor="#86C7ED"
+            title="Experience Composer"
+            description="Custom rendered video with interactive elements and branding"
+            buttonLabel="Start Experience Composer"
+            stopButtonLabel="Stop Experience Composer"
+            isActive={currentRenderId !== null}
+            isDisabled={currentArchiveId !== null || (currentRenderId === null && (!composerUrl || composerUrl.length < 15))}
+            onAction={currentRenderId ? handleStop : handleExperienceComposer}
+            buttonColor="#86C7ED"
+            showUrlInput
+            urlValue={composerUrl}
+            onUrlChange={setComposerUrl}
+            urlDisabled={currentArchiveId !== null || currentRenderId !== null}
+          />
         </Box>
       </Box>
     </Container>
